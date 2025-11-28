@@ -1,149 +1,102 @@
-import React, { useState, useEffect } from 'react';
-import api from '../services/api';
-import { 
-    Container, Typography, Grid, Paper, Box, Button, CircularProgress, Alert, 
-    Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle 
-} from '@mui/material';
+import React from "react";
+import { Container, Typography, Grid, Paper, Box as MuiBox, Button, Divider, Avatar } from '@mui/material';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import StoreMallDirectoryOutlinedIcon from '@mui/icons-material/StoreMallDirectoryOutlined';
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
+
+const Box = ({ h = 64, label = "" }) => (
+  <MuiBox sx={{
+    bgcolor: 'grey.200',
+    borderRadius: 3,
+    height: h,
+    minHeight: h,
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'grey.600',
+    fontSize: 13,
+    fontWeight: 500
+  }}>{label}</MuiBox>
+);
+
+const Section = ({ title, children }) => (
+  <MuiBox sx={{ my: 3 }}>
+    <MuiBox sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+      <MuiBox sx={{ width: 6, height: 24, bgcolor: 'grey.300', borderRadius: 2 }} />
+      <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'grey.800', fontSize: 14 }}>{title}</Typography>
+    </MuiBox>
+    {children}
+  </MuiBox>
+);
 
 export default function AlunoDashboard() {
-    // Carrega o aluno do localStorage, onde foi salvo durante o login
-    const [aluno, setAluno] = useState(() => JSON.parse(localStorage.getItem('user')));
-    const [vantagens, setVantagens] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
-    
-    // Estados para o modal de confirmação de resgate
-    const [openDialog, setOpenDialog] = useState(false);
-    const [selectedVantagem, setSelectedVantagem] = useState(null);
+  const nome = "Pedro Rolim";
+  const saldoMoedas = 450.5;
+  const vantagens = [
+    { id: 1, nome: "Café Expresso Grátis", custoMoedas: 25, empresa: "Cafeteria Central" },
+    { id: 2, nome: "10% de Desconto na Livraria", custoMoedas: 100, empresa: "Livraria Saber" },
+  ];
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (!aluno) {
-                setLoading(false);
-                return;
-            }
-            try {
-                // Busca a lista de todas as vantagens disponíveis
-                const vantagensResponse = await api.get('/vantagens');
-                setVantagens(vantagensResponse.data);
-            } catch (err) {
-                setError('Não foi possível carregar as vantagens disponíveis.');
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
-    }, [aluno]);
-
-    const handleOpenDialog = (vantagem) => {
-        if (aluno.saldoMoedas < vantagem.custoMoedas) {
-            setError('Você não tem moedas suficientes para resgatar esta vantagem.');
-        } else {
-            setSelectedVantagem(vantagem);
-            setOpenDialog(true);
-        }
-    };
-
-    const handleCloseDialog = () => {
-        setOpenDialog(false);
-        setSelectedVantagem(null);
-    };
-
-    const handleConfirmarResgate = async () => {
-        if (!selectedVantagem) return;
-        
-        setError('');
-        setSuccess('');
-
-        try {
-            // Chama o endpoint de resgate no backend
-            const response = await api.post('/negocio/resgatar-vantagem', {
-                alunoId: aluno.id,
-                vantagemId: selectedVantagem.id
-            });
-            
-            setSuccess(response.data); // Exibe a mensagem de sucesso da API
-
-            // Atualiza o saldo do aluno localmente para feedback instantâneo
-            const novoSaldo = aluno.saldoMoedas - selectedVantagem.custoMoedas;
-            const alunoAtualizado = { ...aluno, saldoMoedas: novoSaldo };
-            setAluno(alunoAtualizado);
-            localStorage.setItem('user', JSON.stringify(alunoAtualizado));
-
-        } catch (err) {
-            setError(err.response?.data || 'Ocorreu um erro ao tentar resgatar a vantagem.');
-        } finally {
-            handleCloseDialog();
-        }
-    };
-
-    if (!aluno) {
-        return (
-            <Container sx={{mt: 4}}>
-                <Alert severity="error">Acesso Negado. Por favor, faça login como aluno para continuar.</Alert>
-            </Container>
-        );
-    }
-
-    return (
-        <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-            <Typography variant="h4" gutterBottom>Bem-vindo, {aluno.nome}!</Typography>
-            
-            <Box sx={{ mb: 4 }}>
-                <Paper sx={{ p: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', backgroundColor: 'primary.main', color: 'white' }}>
-                    <Typography variant="h6">Seu Saldo</Typography>
-                    <Typography component="p" variant="h4">{(aluno.saldoMoedas || 0).toFixed(2)} moedas</Typography>
-                </Paper>
-            </Box>
-
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-            {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-
-            <Typography variant="h5" gutterBottom>Vantagens para Resgatar</Typography>
-            
-            {loading ? <CircularProgress /> : (
-                <Grid container spacing={3}>
-                    {vantagens.map((vantagem) => (
-                        <Grid item xs={12} sm={6} md={4} key={vantagem.id}>
-                            <Paper sx={{ p: 2, display: 'flex', flexDirection: 'column', height: '100%' }}>
-                                <Typography variant="h6" component="h3">{vantagem.nome}</Typography>
-                                <Typography color="text.secondary">{vantagem.empresaParceira?.nome || 'Empresa'}</Typography>
-                                <Box sx={{ flexGrow: 1, my: 1 }}>
-                                    <Typography variant="body2">{vantagem.descricao}</Typography>
-                                </Box>
-                                <Typography variant="h5" color="primary">{vantagem.custoMoedas} moedas</Typography>
-                                <Button 
-                                    variant="contained" 
-                                    sx={{ mt: 2 }}
-                                    onClick={() => handleOpenDialog(vantagem)}
-                                >
-                                    Resgatar
-                                </Button>
-                            </Paper>
-                        </Grid>
-                    ))}
-                    {vantagens.length === 0 && <Typography sx={{p: 3}}>Nenhuma vantagem disponível no momento.</Typography>}
-                </Grid>
-            )}
-
-            {/* Modal de Confirmação */}
-            <Dialog open={openDialog} onClose={handleCloseDialog}>
-                <DialogTitle>Confirmar Resgate</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Você tem certeza que deseja resgatar a vantagem "{selectedVantagem?.nome}" por {selectedVantagem?.custoMoedas} moedas?
-                        <br/><br/>
-                        Seu saldo ficará com {(aluno.saldoMoedas - (selectedVantagem?.custoMoedas || 0)).toFixed(2)} moedas.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleCloseDialog}>Cancelar</Button>
-                    <Button onClick={handleConfirmarResgate} variant="contained" autoFocus>
-                        Confirmar
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </Container>
-    );
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <MuiBox sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
+        <Avatar sx={{ width: 44, height: 44, bgcolor: 'grey.900', fontWeight: 700, fontSize: 24 }}>ME</Avatar>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 18 }}>Moeda Estudantil</div>
+          <div style={{ fontSize: 12, color: '#7b7b7b' }}>Wireframes • Estudante</div>
+        </div>
+        <MuiBox flexGrow={1}/>
+        <Button variant="outlined" size="small">Guia</Button>
+        <Button variant="contained" size="small" sx={{ ml: 1 }}>Ação primária</Button>
+      </MuiBox>
+      <Grid container spacing={3} sx={{ mb: 2 }}>
+        <Grid item xs={12} md={8}>
+          <Paper sx={{ p: 3 }}>
+            <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', mb: 2, fontSize: 16 }} gutterBottom>
+              <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 20, mr: 1 }} />Saldo & Ações
+            </Typography>
+            <Grid container spacing={2} sx={{ mb: 2 }}>
+              <Grid item xs={12} sm={6} md={3}><Box h={88} label={`Saldo: ${saldoMoedas.toFixed(2)} moedas`} /></Grid>
+              <Grid item xs={12} sm={6} md={3}><Box h={88} label="Sparkline 30d" /></Grid>
+              <Grid item xs={12} sm={6} md={3}><Box h={88} label="Receber (QR)" /></Grid>
+              <Grid item xs={12} sm={6} md={3}><Box h={88} label="Pagar (scan)" /></Grid>
+            </Grid>
+            <Section title="Missões do dia">
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}><Box h={64} label="Presença +5" /></Grid>
+                <Grid item xs={12} sm={4}><Box h={64} label="Trabalho entregue +10" /></Grid>
+                <Grid item xs={12} sm={4}><Box h={64} label="Voluntariado +8" /></Grid>
+              </Grid>
+            </Section>
+          </Paper>
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Paper sx={{ p: 3, height: '100%' }}>
+            <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', mb: 1, fontSize: 16 }}>
+              <StoreMallDirectoryOutlinedIcon sx={{ fontSize: 20, mr: 1 }} />Parceiros por perto
+            </Typography>
+            <Box h={96} label="Mapa mini" />
+            <Box h={40} label="Loja A • 1,2 km" />
+            <Box h={40} label="Cantina B • 0,3 km" />
+            <Button variant="outlined" size="small" fullWidth sx={{ mt: 1 }}>Ver marketplace</Button>
+          </Paper>
+        </Grid>
+      </Grid>
+      <Section title="Vantagens para Resgatar" />
+      <Grid container spacing={3} sx={{ mb: 2 }}>
+        {vantagens.map((vantagem) => (
+          <Grid item xs={12} sm={6} md={4} key={vantagem.id}>
+            <Box h={88} label={`${vantagem.nome} (${vantagem.empresa}) • ${vantagem.custoMoedas} moedas`} />
+          </Grid>
+        ))}
+      </Grid>
+      <Divider sx={{ my: 4 }} />
+      <MuiBox sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(6,1fr)' }, gap: 2 }}>
+        {['Acessibilidade','Estados vazios','Erros','Toasts','Skeletons','QA'].map((tab) => (
+          <MuiBox key={tab} sx={{ bgcolor: 'grey.100', borderRadius: 2, py: 1, px: 0.5, textAlign: 'center', fontSize: 13, color: 'grey.700' }}>{tab}</MuiBox>
+        ))}
+      </MuiBox>
+    </Container>
+  );
 }
