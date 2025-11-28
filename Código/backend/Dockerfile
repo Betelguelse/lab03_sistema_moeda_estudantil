@@ -1,19 +1,34 @@
-# Estágio 1: Build com Maven + JDK completo
-FROM maven:3.9.6-eclipse-temurin-17 AS builder
+# Estágio 1: Build com Maven
+# Corrigido para Apple Silicon (M1/M2/M3) especificando a plataforma
+FROM --platform=linux/amd64 maven:3.9-eclipse-temurin-17 AS builder
 
+# Define o diretório de trabalho dentro do container
 WORKDIR /app
 
+# Copia primeiro o pom.xml para aproveitar o cache do Docker
 COPY pom.xml .
+
+# Baixa todas as dependências
 RUN mvn dependency:go-offline
 
-COPY . .
+# Copia o restante do código-fonte
+COPY src ./src
+
+# Compila o projeto e empacota em um .jar
 RUN mvn package -DskipTests
 
-# Estágio 2: Runtime leve (JRE somente)
-FROM eclipse-temurin:17-jre
+# Estágio 2: Execução
+# Corrigido para Apple Silicon (M1/M2/M3) especificando a plataforma
+FROM --platform=linux/amd64 eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
-COPY --from=builder /app/target/*.jar app.jar
+# Copia o .jar gerado no estágio anterior
+# ATENÇÃO: Verifique se o nome do seu .jar corresponde a este
+COPY --from=builder /app/target/student-coin-0.0.1-SNAPSHOT.jar app.jar
 
-CMD ["java", "-jar", "app.jar"]
+# Expõe a porta que a aplicação usa
+EXPOSE 8080
+
+# Comando para iniciar a aplicação
+ENTRYPOINT ["java", "-jar", "app.jar"]

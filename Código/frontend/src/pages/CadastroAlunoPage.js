@@ -7,7 +7,14 @@ import {
 
 export default function CadastroAlunoPage() {
   const [formData, setFormData] = useState({
-    nome: '', email: '', cpf: '', rg: '', endereco: '', curso: '', senha: '', instituicaoEnsino: ''
+    nome: '', 
+    email: '', 
+    cpf: '', 
+    rg: '', 
+    endereco: '', 
+    curso: '', 
+    senha: '', 
+    instituicaoEnsino: { id: '' } // <-- CORREÇÃO AQUI: Trocado de '' para { id: '' } para evitar erro no Select
   });
   const [instituicoes, setInstituicoes] = useState([]);
   const [error, setError] = useState('');
@@ -30,7 +37,7 @@ export default function CadastroAlunoPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // Para o Select, o valor é o objeto da instituição, precisamos do ID
+    // Para o Select, o valor é o ID, mas salvamos o objeto
     if (name === 'instituicaoEnsino') {
       setFormData({ ...formData, [name]: { id: value } });
     } else {
